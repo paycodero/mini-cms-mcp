@@ -818,6 +818,26 @@ verifica('SEO', 'adresa realizatorului nu intră în "sameAs" și nici în llms.
 $u = unealta($ks, 'seteaza_site', ['realizare_url' => 'javascript:alert(1)']);
 verifica('Securitate', 'adresa realizatorului care nu e http(s) e refuzată', $u['eroare'], $u['text']);
 
+// --- legăturile spre politici, în subsol: apar singure, doar pentru paginile publicate ---------
+foreach (['confidentialitate' => 'Politica de confidențialitate', 'politica-cookies' => 'Politica privind fișierele cookies'] as $s => $t) {
+    unealta($ks, 'salveaza', ['tip' => 'pagina', 'slug' => $s, 'titlu' => $t, 'continut_html' => '<p>Text.</p>']);
+}
+$subsol = preg_match('#<footer.*?</footer>#s', cerere('GET', '/')['corp'], $mf) ? $mf[0] : '';
+verifica('Site', 'politicile în ciornă nu apar în subsol', strpos($subsol, 'class="politica"') === false, $subsol);
+unealta($ks, 'publica', ['tip' => 'pagina', 'slug' => 'confidentialitate']);
+$subsol = preg_match('#<footer.*?</footer>#s', cerere('GET', '/')['corp'], $mf) ? $mf[0] : '';
+verifica('Site', 'politica de confidențialitate publicată apare singură în subsol, fără cea de cookies încă ciornă',
+    strpos($subsol, '<a class="politica" href="/confidentialitate">Confidențialitate</a>') !== false
+    && strpos($subsol, '/politica-cookies') === false, $subsol);
+unealta($ks, 'publica', ['tip' => 'pagina', 'slug' => 'politica-cookies']);
+$subsol = preg_match('#<footer.*?</footer>#s', cerere('GET', '/despre')['corp'], $mf) ? $mf[0] : '';
+verifica('Site', 'cu ambele publicate, subsolul (pe orice pagină) are ambele legături',
+    strpos($subsol, '<a class="politica" href="/confidentialitate">Confidențialitate</a>') !== false
+    && strpos($subsol, '<a class="politica" href="/politica-cookies">Politica cookies</a>') !== false, $subsol);
+foreach (['confidentialitate', 'politica-cookies'] as $s) unealta($ks, 'sterge', ['tip' => 'pagina', 'slug' => $s]);
+$subsol = preg_match('#<footer.*?</footer>#s', cerere('GET', '/')['corp'], $mf) ? $mf[0] : '';
+verifica('Site', 'politicile șterse dispar din subsol', strpos($subsol, 'class="politica"') === false, $subsol);
+
 $u = unealta($ks, 'seteaza_site', ['logo' => '/media/nu-exista-12345678.png']);
 $u2 = unealta($ks, 'seteaza_site', ['logo' => 'https://site-rau.example/x.png']);
 verifica('Site', 'logo-ul trebuie să fie o imagine urcată pe site', $u['eroare'] && $u2['eroare'], $u['text'] . ' / ' . $u2['text']);

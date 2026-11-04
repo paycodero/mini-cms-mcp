@@ -128,9 +128,26 @@ function etichete_meniu(array $articole): array
 // (același grup). Dacă nu există sau nu e publicată, bannerul apare fără link.
 function url_confidentialitate(): string
 {
-    $p = citeste_element('pagina', 'confidentialitate');
+    return url_pagina_publicata('confidentialitate');
+}
+
+// Adresa unei pagini publicate (în limba paginii, dacă are traducere), sau '' dacă nu există ori e ciornă.
+function url_pagina_publicata(string $slug): string
+{
+    $p = citeste_element('pagina', $slug);
     if (!$p || !e_vizibil($p)) return '';
     return url_element(pereche_element($p, limba_curenta()) ?? $p);
+}
+
+// Legăturile spre politicile site-ului, pentru subsol: apar singure, doar pentru paginile publicate.
+function legaturi_politici(): array
+{
+    $rez = [];
+    foreach (['confidentialitate' => 'Confidențialitate', 'politica-cookies' => 'Politica cookies'] as $slug => $titlu) {
+        $url = url_pagina_publicata($slug);
+        if ($url !== '') $rez[] = ['url' => $url, 'titlu' => ui($titlu)];
+    }
+    return $rez;
 }
 
 // Adresele aceleiași pagini în celelalte limbi, pentru comutator și hreflang. Prima pagină e mereu la /<limba>;
@@ -174,6 +191,7 @@ function ui(string $ro): string
         'Folosim Google Analytics ca să aflăm câte vizite are site-ul. Dacă refuzi, nu punem cookie-uri, dar Google primește tot un semnal anonim de vizită.'
             => 'We use Google Analytics to count visits to this site. If you decline, we set no cookies, but Google still receives an anonymous visit signal.',
         'Detalii' => 'Details', 'Refuz' => 'Decline', 'Accept' => 'Accept',
+        'Confidențialitate' => 'Privacy', 'Politica cookies' => 'Cookie policy',
         // pagina de aprobare OAuth (conectorul claude.ai)
         'Conectare' => 'Connection', 'Conectezi %s la %s?' => 'Connect %s to %s?',
         'cere acces la acest site. Numele de mai sus l-a ales aplicația însăși, deci nu dovedește nimic — uită-te la rândurile de dedesubt.'

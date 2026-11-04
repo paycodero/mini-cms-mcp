@@ -138,6 +138,9 @@ if ($masurare): ?>
     <span class="realizare"><?= esc($realizare) ?></span>
 <?php endif; endif; ?>
     <a href="<?= esc(prefix_limba() . '/feed.xml') ?>">RSS</a>
+<?php foreach (legaturi_politici() as $pol): ?>
+    <a class="politica" href="<?= esc($pol['url']) ?>"><?= esc($pol['titlu']) ?></a>
+<?php endforeach; ?>
 <?php if ($masurare): ?>
     <button type="button" class="setari-cookie" data-consimtamant-deschide><?= esc(ui('Setări cookie')) ?></button>
 <?php endif; ?>
