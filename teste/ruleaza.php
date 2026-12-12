@@ -1154,6 +1154,9 @@ $js_acord = (string) @file_get_contents("$tmp/site/assets/consimtamant.js");
 verifica('Măsurare', 'scriptul de acord încarcă GA4 doar la „Accept" și ține alegerea în localStorage, nu în cookie',
     strpos($js_acord, "googletagmanager.com/gtag/js") !== false && strpos($js_acord, 'localStorage') !== false
     && strpos($js_acord, "if (ales === 'da' && areCod) porneste(true)") !== false && preg_match("/document\\.cookie\\s*=\\s*nume\\s*\\+\\s*'=;expires/", $js_acord) === 1);
+verifica('Măsurare', 'la „Refuz" eticheta GA4 e oprită (ga-disable) înainte de ștergerea cookie-urilor, iar după un refuz cookie-urile _ga se șterg la fiecare încărcare',
+    strpos($js_acord, "window['ga-disable-' + id] = true;\n    stergeCookieGa();") !== false
+    && strpos($js_acord, "if (ales === 'nu') stergeCookieGa();") !== false && strpos($js_acord, "window['ga-disable-' + id] = false;") !== false);
 $u2 = unealta($ks, 'seteaza_site', ['ga4_fara_acord' => 'poate']);
 verifica('Securitate', '„ga4_fara_acord" primește doar "da" sau ""', $u2['eroare'], $u2['text']);
 $u2 = unealta($ks, 'seteaza_site', ['ga4_fara_acord' => 'da']);

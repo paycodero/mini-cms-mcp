@@ -24,7 +24,7 @@ It installs on ordinary shared hosting with cPanel or Plesk and PHP 8.0+.
 - **Network of sites**: articles and pages can end with links to the author's other sites on the same subject, read on the server from a shared index (`retea`, off by default).
 - **Proof of consent**: every "Accept" or "Refuse" in the cookie banner is also written on the server, with date, time,
   a random choice code and the exact banner text, without IP addresses (Romanian Law 506/2004, art. 4(5^6), from Law 219/2026).
-- 422 automated tests (install, update, backup, OAuth, SEO, measurement, attacks).
+- 423 automated tests (install, update, backup, OAuth, SEO, measurement, attacks).
 - In production on five sites, including [cms.paycode.ro](https://cms.paycode.ro), which runs on it
   and is managed from a conversation with Claude.
 
@@ -47,7 +47,7 @@ cu capturi din cPanel, și articolele despre [de ce există](https://cms.paycode
 
 - PHP simplu (8.0+). Fără Composer, fără bază de date, fără fișiere de pe alte servere, fără panou de administrare.
 - Merge pe orice găzduire PHP obișnuită (Apache, cu cPanel sau Plesk). MCP prin Streamable HTTP fără sesiuni: fiecare cerere e un POST cu răspuns JSON.
-- Câteva mii de rânduri de PHP simplu pe server, plus teste automate (422 de verificări, inclusiv instalarea, actualizarea, copia de siguranță, OAuth, SEO și măsurarea).
+- Câteva mii de rânduri de PHP simplu pe server, plus teste automate (423 de verificări, inclusiv instalarea, actualizarea, copia de siguranță, OAuth, SEO și măsurarea).
 - Se leagă de Claude Code (cheie în antet) și de conectorul din claude.ai, web și telefon (OAuth, aprobat cu cheia site-ului).
 - Instalarea: o comandă pe calculator și un zip urcat în cPanel sau Plesk (File Manager).
 
@@ -511,6 +511,8 @@ Site-ul e făcut ca să fie găsit de oameni prin Google și Bing, dar și citit
   (`'acord_pastrare_luni' => N` în config.php). Un „da” salvat înainte de 0.30, fără cod, nu are dovadă pe server: bannerul
   apare o dată din nou și GA4 nu pornește până la o alegere nouă. Politica de cookies a site-ului trebuie să pomenească registrul
   și cheia nouă din browser: `pagini_de_pornire` o spune singur, în avertismente.
+  **Retragerea (0.30.1):** la „Refuz”, eticheta GA4 deja încărcată e oprită întâi (`ga-disable-<id>`), apoi cookie-urile `_ga`
+  se șterg; după un refuz se șterg din nou la fiecare încărcare, ca să nu rămână niciunul rescris de etichetă până la reîncărcare.
 - **Rețeaua autorului:** `seteaza_site` (`legaturi`) pune celelalte site-uri și conturi în subsol, pe fiecare
   pagină, și aceleași adrese în `sameAs` din datele structurate — de acolo află Google și Bing că profilurile sunt
   ale aceleiași entități. Sunt conținut, nu configurare: rămân la locul lor când urci un pachet nou.

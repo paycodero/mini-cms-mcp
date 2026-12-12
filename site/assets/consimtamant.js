@@ -97,7 +97,10 @@
     scrie(CHEIE, alegere);
     trimite(alegere);
     banner.hidden = true;
-    if (alegere === 'da') { if (pornit) actualizeaza(true); else porneste(true); return; }
+    if (alegere === 'da') { window['ga-disable-' + id] = false; if (pornit) actualizeaza(true); else porneste(true); return; }
+    // Eticheta deja încărcată poate rescrie _ga_<id> până la reîncărcare: o oprim întâi (opțiunea Google „ga-disable-<id>"),
+    // apoi ștergem cookie-urile; la pagina următoare se șterg din nou, dacă au apucat să reapară.
+    window['ga-disable-' + id] = true;
     stergeCookieGa();
     if (mod) { actualizeaza(false); return; }   // cu Consent Mode, refuzul se comunică etichetei; nu e nevoie de reîncărcare
     if (pornit) location.reload();   // scriptul Google deja încărcat nu se poate descărca altfel
@@ -111,6 +114,7 @@
   var areCod = /^[a-f0-9]{32}$/.test(citeste(CHEIE_COD) || '');
   if (ales === 'da' && areCod) porneste(true);
   else {
+    if (ales === 'nu') stergeCookieGa();   // după refuz nu rămâne niciun cookie Google, nici dintr-un acord vechi
     if (mod) porneste(false);   // înainte de acord și după refuz: eticheta rulează, dar fără stocare
     if (ales !== 'nu') banner.hidden = false;   // nicio alegere, sau un „da" vechi fără dovadă pe server
   }
