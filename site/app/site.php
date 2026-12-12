@@ -8,6 +8,11 @@ if (!defined('MINICMS')) { http_response_code(403); exit; }
 function ruleaza_site(): void
 {
     $metoda = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    // Registrul de acord (acord.php): singura adresă publică ce primește POST, trimis de bannerul de cookie-uri.
+    if ($metoda === 'POST' && rtrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/') === '/acord') {
+        acord_inregistreaza();
+        return;
+    }
     if ($metoda !== 'GET' && $metoda !== 'HEAD') {
         header('Allow: GET, HEAD');
         pagina_eroare(405);
@@ -186,6 +191,7 @@ function ui(string $ro): string
         '%d rezultat' => '%d result', '%d rezultate' => '%d results',
         'Prima pagină' => 'Home page', 'Poate căutai' => 'Maybe you were looking for',
         'Setări cookie' => 'Cookie settings', 'Consimțământ pentru cookie-uri' => 'Cookie consent',
+        'Codul alegerii tale:' => 'Your choice code:',
         'Folosim Google Analytics ca să aflăm câte vizite are site-ul. Pornește doar dacă accepți.'
             => 'We use Google Analytics to count visits to this site. It only runs if you accept.',
         'Folosim Google Analytics ca să aflăm câte vizite are site-ul. Dacă refuzi, nu punem cookie-uri, dar Google primește tot un semnal anonim de vizită.'

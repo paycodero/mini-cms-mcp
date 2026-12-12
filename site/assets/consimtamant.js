@@ -1,15 +1,49 @@
 // Consimțământul pentru măsurare (GA4). Până când vizitatorul apasă „Accept", de la Google nu se încarcă nimic:
 // nici scriptul, nici cookie-urile. Alegerea stă în browser (localStorage), nu într-un cookie, și se schimbă din
 // „Setări cookie", în subsol. Identificatorul GA4 vine din atributul data-ga4, pus de șablon (nu din conținut).
+//
+// Registrul de acord (0.30.0): fiecare alegere se trimite și serverului (POST /acord), cu un cod generat aici și
+// păstrat lângă alegere, ca site-ul să poată dovedi acordul și momentul lui (Legea 506/2004, art. 4 alin. (5^6)).
+// Un „da" salvat de o versiune mai veche, fără cod, nu are dovadă pe server: bannerul se arată din nou și GA4
+// nu pornește până la o alegere nouă.
 (function () {
   var CHEIE = 'minicms-consimtamant-ga4';
+  var CHEIE_COD = 'minicms-consimtamant-ga4-cod';
   var eticheta = document.currentScript;
   var id = eticheta ? eticheta.getAttribute('data-ga4') : '';
   var banner = document.getElementById('consimtamant');
   if (!id || !banner) return;
 
-  function citeste() { try { return localStorage.getItem(CHEIE); } catch (e) { return null; } }
-  function scrie(v) { try { localStorage.setItem(CHEIE, v); } catch (e) {} }
+  function citeste(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function scrie(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function codNou() {
+    var b = new Uint8Array(16), s = '';
+    (window.crypto || window.msCrypto).getRandomValues(b);
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  function codulAlegerii() {
+    var c = citeste(CHEIE_COD);
+    if (!c || !/^[a-f0-9]{32}$/.test(c)) { c = codNou(); scrie(CHEIE_COD, c); }
+    return c;
+  }
+  function arataCodul() {
+    var c = citeste(CHEIE_COD), p = banner.querySelector('.consimtamant-cod');
+    if (!p || !c) return;
+    p.querySelector('code').textContent = c;
+    p.hidden = false;
+  }
+
+  // Trimiterea nu oprește nimic: dacă nu ajunge (fără rețea), alegerea rămâne în browser ca până acum.
+  function trimite(alegere) {
+    var corp = JSON.stringify({ id: codulAlegerii(), alegere: alegere, versiune: banner.getAttribute('data-versiune') || '',
+      pagina: location.pathname });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon('/acord', new Blob([corp], { type: 'application/json' }))) return;
+    } catch (e) {}
+    try { fetch('/acord', { method: 'POST', body: corp, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'same-origin' }); } catch (e) {}
+  }
 
   // Consent Mode v2 (data-mod="da"): eticheta se încarcă de la început, cu stocarea refuzată. Fără cookie-uri și fără identificator,
   // Google primește doar semnale anonime de vizită; la „Accept" trece pe acordat și măsurarea devine completă. Reclamele rămân
@@ -60,7 +94,8 @@
     var b = ev.target.closest('[data-consimtamant]');
     if (!b) return;
     var alegere = b.getAttribute('data-consimtamant') === 'da' ? 'da' : 'nu';
-    scrie(alegere);
+    scrie(CHEIE, alegere);
+    trimite(alegere);
     banner.hidden = true;
     if (alegere === 'da') { if (pornit) actualizeaza(true); else porneste(true); return; }
     stergeCookieGa();
@@ -69,13 +104,14 @@
   });
 
   document.querySelectorAll('[data-consimtamant-deschide]').forEach(function (b) {
-    b.addEventListener('click', function () { banner.hidden = false; });
+    b.addEventListener('click', function () { arataCodul(); banner.hidden = false; });
   });
 
-  var ales = citeste();
-  if (ales === 'da') porneste(true);
+  var ales = citeste(CHEIE);
+  var areCod = /^[a-f0-9]{32}$/.test(citeste(CHEIE_COD) || '');
+  if (ales === 'da' && areCod) porneste(true);
   else {
     if (mod) porneste(false);   // înainte de acord și după refuz: eticheta rulează, dar fără stocare
-    if (ales !== 'nu') banner.hidden = false;
+    if (ales !== 'nu') banner.hidden = false;   // nicio alegere, sau un „da" vechi fără dovadă pe server
   }
 })();

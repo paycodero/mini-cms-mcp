@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 if (!defined('MINICMS')) { http_response_code(403); exit; }
 
-const MINICMS_VERSIUNE = '0.29.1';
+const MINICMS_VERSIUNE = '0.30.0';
 
 ini_set('display_errors', '0');   // un avertisment afișat ar strica JSON-ul MCP și ar scurge căi de pe server
 error_reporting(E_ALL);
@@ -358,6 +358,7 @@ require __DIR__ . '/fisiere.php';
 require __DIR__ . '/oauth.php';
 require __DIR__ . '/seo.php';
 require __DIR__ . '/vizite_ai.php';
+require __DIR__ . '/acord.php';
 require __DIR__ . '/verifica_boti.php';
 require __DIR__ . '/retea.php';
 require __DIR__ . '/citabilitate.php';

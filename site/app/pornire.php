@@ -137,9 +137,13 @@ function pagini_de_pornire(): array
                 : ($f['ga4_mod']
                     ? 'Înainte de acord, eticheta Google se încarcă, dar fără cookie-uri: Google primește doar semnale anonime de vizită (pagina, țara, tipul de dispozitiv), '
                     . 'din care estimează statistic vizitele. Cookie-urile și măsurarea completă pornesc doar dacă accepți, în bannerul de la prima vizită. '
-                    . 'Alegerea se păstrează în browser, nu într-un cookie, și o schimbi oricând din „Setări cookie”, în subsolul site-ului.</li>'
+                    . 'Alegerea se păstrează în browser, nu într-un cookie, și o schimbi oricând din „Setări cookie”, în subsolul site-ului. '
+                    . 'Fiecare alegere se înregistrează și pe site, cu data, ora și un cod generat în browserul tău, ca să putem dovedi că ți-ai dat acordul și când; '
+                    . 'nu păstrăm adresa IP sau numele, iar codul îl vezi la „Setări cookie”. Înregistrările se păstrează ' . acord_pastrare_luni() . ' de luni.</li>'
                     : 'Se încarcă doar dacă accepți măsurarea, în bannerul de la prima vizită. Alegerea se păstrează în browser, nu într-un cookie, '
-                    . 'și o schimbi oricând din „Setări cookie”, în subsolul site-ului.</li>'));
+                    . 'și o schimbi oricând din „Setări cookie”, în subsolul site-ului. '
+                    . 'Fiecare alegere se înregistrează și pe site, cu data, ora și un cod generat în browserul tău, ca să putem dovedi că ți-ai dat acordul și când; '
+                    . 'nu păstrăm adresa IP sau numele, iar codul îl vezi la „Setări cookie”. Înregistrările se păstrează ' . acord_pastrare_luni() . ' de luni.</li>'));
     }
     if ($f['video']) {
         $sectiuni .= '<li>Unele pagini au video de pe YouTube sau Vimeo. Când îl pornești, platforma respectivă poate pune cookie-uri și îți vede adresa IP.</li>';
@@ -163,6 +167,7 @@ function pagini_de_pornire(): array
     if ($f['ga4'] !== '' && $f['ga4_fara_acord']) $atentie[] = 'GA4 se încarcă fără banner de consimțământ (ga4_fara_acord = "da"): spune-i omului că, în UE, cookie-urile de măsurare cer acordul vizitatorului.';
     elseif ($f['ga4'] !== '' && $f['ga4_mod']) $atentie[] = 'GA4 e pornit cu Consent Mode v2 (ga4_mod_acord = "da"): înainte de acord pleacă spre Google doar semnale anonime, fără cookie-uri. Spune-i omului că unii juriști cer acord și pentru ele; verifică și că pagina de confidențialitate e publicată la /confidentialitate.';
     elseif ($f['ga4'] !== '') $atentie[] = 'GA4 e pornit: site-ul îl încarcă doar după acordul vizitatorului (bannerul de consimțământ). Verifică cu omul că pagina de confidențialitate e publicată la /confidentialitate, ca bannerul să trimită la ea.';
+    if ($f['ga4'] !== '' && !$f['ga4_fara_acord']) $atentie[] = 'Din 0.30, fiecare „Accept” sau „Refuz” din banner se înregistrează pe server (registru_acord), ca dovadă a acordului cerută de Legea 506/2004, art. 4 alin. (5^6). Dacă pagina de confidențialitate sau politica de cookie-uri a fost scrisă înainte de 0.30, propune-i omului să adauge că alegerea se înregistrează cu data, ora și un cod (fără IP și fără nume), cât timp se păstrează (' . acord_pastrare_luni() . ' de luni) și cheia nouă din browser, minicms-consimtamant-ga4-cod.';
     return [
         'cum_se_folosesc' => [
             'Întreabă-l întâi pe om ce lipsește (vezi intrebari_pentru_om). Nu inventa nimic: nume, cifre, clienți, citate, adrese, prețuri. Ce nu știi, întrebi sau scoți blocul.',

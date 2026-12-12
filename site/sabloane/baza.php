@@ -149,9 +149,10 @@ if ($masurare): ?>
   <div class="lat nota-subsol"><p><?= esc(text_site('subsol')) ?></p></div>
 <?php endif; ?>
 </footer>
-<?php if ($masurare): $url_conf = url_confidentialitate(); ?>
-<div class="consimtamant" id="consimtamant" role="dialog" aria-label="<?= esc(ui('Consimțământ pentru cookie-uri')) ?>" hidden>
-  <p><?= esc($ga4_mod ? ui('Folosim Google Analytics ca să aflăm câte vizite are site-ul. Dacă refuzi, nu punem cookie-uri, dar Google primește tot un semnal anonim de vizită.') : ui('Folosim Google Analytics ca să aflăm câte vizite are site-ul. Pornește doar dacă accepți.')) ?><?php if ($url_conf !== ''): ?> <a href="<?= esc($url_conf) ?>"><?= esc(ui('Detalii')) ?></a><?php endif; ?></p>
+<?php if ($masurare): $url_conf = url_confidentialitate(); $text_banner = acord_text_banner($ga4_mod); ?>
+<div class="consimtamant" id="consimtamant" role="dialog" aria-label="<?= esc(ui('Consimțământ pentru cookie-uri')) ?>" data-versiune="<?= esc(acord_versiune($text_banner)) ?>" hidden>
+  <p><?= esc($text_banner) ?><?php if ($url_conf !== ''): ?> <a href="<?= esc($url_conf) ?>"><?= esc(ui('Detalii')) ?></a><?php endif; ?></p>
+  <p class="consimtamant-cod" hidden><?= esc(ui('Codul alegerii tale:')) ?> <code></code></p>
   <div class="consimtamant-butoane"><button type="button" data-consimtamant="nu"><?= esc(ui('Refuz')) ?></button><button type="button" data-consimtamant="da"><?= esc(ui('Accept')) ?></button></div>
 </div>
 <?php endif; ?>

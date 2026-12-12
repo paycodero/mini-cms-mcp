@@ -36,6 +36,7 @@ return [
     //                          // ['google-site-verification' => 'abc...', 'msvalidate.01' => 'DEF...']
     // 'indexnow' => false,     // implicit 'auto': la publicare/modificare/retragere, adresa pleacă spre Bing (IndexNow),
     //                          // cu o cheie ținută în date/securitate/ și servită la /<cheie>.txt. Google nu are așa ceva.
+    // 'acord_pastrare_luni' => 25,   // cât timp se păstrează registrul de acord pentru cookie-uri (date/acord/), în luni
     // 'csp_extra' => [],       // surse în plus pentru Content-Security-Policy, ex. pentru Google Analytics:
     //                          // ['script-src' => ['https://www.googletagmanager.com'], 'connect-src' => ['https://*.google-analytics.com']]
     // 'demo' => ['resetare' => '03:00'],  // site demo (ex. pentru verificatorii directorului Claude): conținutul revine în fiecare

@@ -22,7 +22,9 @@ It installs on ordinary shared hosting with cPanel or Plesk and PHP 8.0+.
   replies stay in Romanian.
 - **GA4 only after consent**: with Google Analytics turned on, nothing loads from Google until the visitor presses "Accept".
 - **Network of sites**: articles and pages can end with links to the author's other sites on the same subject, read on the server from a shared index (`retea`, off by default).
-- 395 automated tests (install, update, backup, OAuth, SEO, measurement, attacks).
+- **Proof of consent**: every "Accept" or "Refuse" in the cookie banner is also written on the server, with date, time,
+  a random choice code and the exact banner text, without IP addresses (Romanian Law 506/2004, art. 4(5^6), from Law 219/2026).
+- 422 automated tests (install, update, backup, OAuth, SEO, measurement, attacks).
 - In production on five sites, including [cms.paycode.ro](https://cms.paycode.ro), which runs on it
   and is managed from a conversation with Claude.
 
@@ -45,7 +47,7 @@ cu capturi din cPanel, și articolele despre [de ce există](https://cms.paycode
 
 - PHP simplu (8.0+). Fără Composer, fără bază de date, fără fișiere de pe alte servere, fără panou de administrare.
 - Merge pe orice găzduire PHP obișnuită (Apache, cu cPanel sau Plesk). MCP prin Streamable HTTP fără sesiuni: fiecare cerere e un POST cu răspuns JSON.
-- Câteva mii de rânduri de PHP simplu pe server, plus teste automate (395 de verificări, inclusiv instalarea, actualizarea, copia de siguranță, OAuth, SEO și măsurarea).
+- Câteva mii de rânduri de PHP simplu pe server, plus teste automate (422 de verificări, inclusiv instalarea, actualizarea, copia de siguranță, OAuth, SEO și măsurarea).
 - Se leagă de Claude Code (cheie în antet) și de conectorul din claude.ai, web și telefon (OAuth, aprobat cu cheia site-ului).
 - Instalarea: o comandă pe calculator și un zip urcat în cPanel sau Plesk (File Manager).
 
@@ -425,6 +427,7 @@ Conectorul din claude.ai (web, telefon) cere OAuth, care e în lucru (vezi mai j
 | `citeste_jurnal` | citire | ultimele intrări și verificarea lanțului |
 | `verifica_boti` | citire | site-ul se cere singur ca OAI-SearchBot, ChatGPT-User, GPTBot, Claude, Perplexity, Bing, Google: cine e oprit și de cine |
 | `vizite_ai` | citire | ce pagini au citit ChatGPT, Claude, Perplexity & co. și câți oameni au venit din ei (numărat pe server) |
+| `registru_acord` | citire | dovada acordului pentru cookie-uri: fiecare „Accept” sau „Refuz”, cu data, ora, codul alegerii și textul bannerului |
 | `previzualizeaza` | citire | link temporar (implicit 60 de minute) la care omul vede o ciornă exact ca pe site, înainte de publicare |
 | `listeaza_redirectionari` | citire | adresele vechi care trimit spre adrese noi |
 | `exporta` | citire | tot conținutul, pentru copia de siguranță (vezi `unelte/copie.php`) |
@@ -499,6 +502,15 @@ Site-ul e făcut ca să fie găsit de oameni prin Google și Bing, dar și citit
   doar semnale anonime de vizită, fără cookie-uri, din care estimează vizitele pierdute; la „Accept" trece pe acordat, iar la „Refuz"
   rămâne refuzat, fără reîncărcarea paginii. Textul bannerului și pagina de confidențialitate spun singure ce se întâmplă. Implicit e `""`
   (nimic de la Google până la „Accept"). Unii juriști cer acord și pentru semnalele anonime: alegerea e a proprietarului.
+  **Registrul de acord (0.30):** Legea nr. 219/2026 a adăugat în Legea nr. 506/2004 art. 4 alin. (5^6): cine pune cookie-uri pe baza
+  acordului trebuie să poată dovedi acordul și momentul lui. De aceea, fiecare „Accept” și „Refuz” pleacă și spre server (`POST /acord`,
+  doar de pe site, verificat după Origin) și se scrie în `date/acord/AAAA-LL.jsonl`: data și ora cu fusul orar, un cod de 32 de caractere
+  generat în browser (păstrat acolo în `minicms-consimtamant-ga4-cod`, arătat vizitatorului la „Setări cookie”), alegerea, amprenta
+  textului din banner (textul întreg o singură dată, în `versiuni.json`), limba și pagina. Fără IP, fără user-agent, fără nume.
+  Se citește cu `registru_acord` (pe zile sau după codul arătat de un vizitator). Lunile mai vechi de 25 se șterg singure
+  (`'acord_pastrare_luni' => N` în config.php). Un „da” salvat înainte de 0.30, fără cod, nu are dovadă pe server: bannerul
+  apare o dată din nou și GA4 nu pornește până la o alegere nouă. Politica de cookies a site-ului trebuie să pomenească registrul
+  și cheia nouă din browser: `pagini_de_pornire` o spune singur, în avertismente.
 - **Rețeaua autorului:** `seteaza_site` (`legaturi`) pune celelalte site-uri și conturi în subsol, pe fiecare
   pagină, și aceleași adrese în `sameAs` din datele structurate — de acolo află Google și Bing că profilurile sunt
   ale aceleiași entități. Sunt conținut, nu configurare: rămân la locul lor când urci un pachet nou.

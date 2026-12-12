@@ -270,6 +270,7 @@ main .continut .bloc-cifre span{display:block;margin-top:4px;color:var(--text-sl
   border:2px solid var(--accent,#16478f);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:1rem;line-height:1.45}
 .consimtamant[hidden]{display:none}
 .consimtamant p{margin:0 0 10px}
+.consimtamant-cod{font-size:13px;color:#4a5468}.consimtamant-cod[hidden]{display:none}.consimtamant-cod code{word-break:break-all}
 .consimtamant a{color:var(--accent,#16478f);text-decoration:underline}
 .consimtamant-butoane{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .consimtamant-butoane button{font:inherit;font-weight:700;padding:8px 20px;border-radius:8px;border:2px solid var(--accent,#16478f);

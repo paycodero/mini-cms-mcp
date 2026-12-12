@@ -192,6 +192,19 @@ function unelte(): array
             ]),
             'fn' => fn(array $a) => raport_vizite_ai((int) ($a['zile'] ?? 30), (int) ($a['pagini'] ?? 50)),
         ],
+        'registru_acord' => [
+            'scriere' => false, 'titlu' => 'Registrul de acord pentru cookie-uri', 'adnotari' => $citire,
+            'descriere' => 'Dovada consimțământului pentru măsurare (Legea 506/2004, art. 4 alin. (5^6), introdus de Legea 219/2026): '
+                . 'fiecare „Accept" sau „Refuz" din banner, cu data și ora, codul alegerii (îl vede vizitatorul la „Setări cookie"), '
+                . 'versiunea textului din banner (și textul ei întreg) și pagina. Câte alegeri pe zi, ultimele rânduri și, cu "cod", '
+                . 'toate alegerile unui vizitator și cea în vigoare. Fără IP, fără nume.',
+            'schema' => schema_obiect([
+                'zile' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 800, 'default' => 30, 'description' => 'ultimele N zile, inclusiv azi'],
+                'cod' => ['type' => 'string', 'maxLength' => 32, 'description' => 'codul alegerii arătat de vizitator; caută în toată păstrarea, nu doar în perioadă'],
+                'ultimele' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200, 'default' => 20, 'description' => 'câte rânduri recente să arate'],
+            ]),
+            'fn' => fn(array $a) => raport_acord((int) ($a['zile'] ?? 30), (string) ($a['cod'] ?? ''), (int) ($a['ultimele'] ?? 20)),
+        ],
         'verifica_boti' => [
             'scriere' => false, 'titlu' => 'Verifică dacă boții AI pot citi site-ul',
             'adnotari' => ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => true],

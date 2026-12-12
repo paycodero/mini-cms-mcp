@@ -190,10 +190,10 @@ $r = mcp($kc, 'notifications/initialized', [], null);
 verifica('Protocol', 'o notificare primește 202, fără corp', $r['cod'] === 202 && $r['corp'] === '', "cod {$r['cod']}");
 $r = mcp($kc, 'tools/list');
 $unelte_c = array_column($r['json']['result']['tools'] ?? [], 'name');
-verifica('Chei', 'cheia de citire vede doar cele 15 comenzi de citire', count($unelte_c) === 15 && !in_array('salveaza', $unelte_c, true), implode(', ', $unelte_c));
+verifica('Chei', 'cheia de citire vede doar cele 16 comenzi de citire', count($unelte_c) === 16 && !in_array('salveaza', $unelte_c, true), implode(', ', $unelte_c));
 $r = mcp($ks, 'tools/list');
 $lista_s = $r['json']['result']['tools'] ?? [];
-verifica('Protocol', 'cheia de scriere vede toate cele 28 de comenzi', count($lista_s) === 28, (string) count($lista_s));
+verifica('Protocol', 'cheia de scriere vede toate cele 29 de comenzi', count($lista_s) === 29, (string) count($lista_s));
 $bune = array_filter($lista_s, fn($t) => ($t['inputSchema']['type'] ?? '') === 'object' && isset($t['annotations']['readOnlyHint']));
 verifica('Protocol', 'fiecare comandă are schemă de tip obiect și adnotări', count($bune) === count($lista_s) && $lista_s);
 $r = mcp($kc, 'ping');
@@ -1056,7 +1056,7 @@ $pe_server = implode('', array_map('file_get_contents', glob("$tmp/site/date/oau
 verifica('Securitate', 'OAuth: pe server nu stă niciun token sau cod în clar, doar amprente', $acces !== '' && strpos($pe_server, $acces) === false
     && strpos($pe_server, $reinnoire) === false && strpos($pe_server, $a['cod']) === false && strpos($pe_server, hash('sha256', $acces)) !== false);
 $r = mcp($acces, 'tools/list');
-verifica('OAuth', 'Claude folosește tokenul pe /mcp și vede toate comenzile', $r['cod'] === 200 && count($r['json']['result']['tools'] ?? []) === 28, $r['corp']);
+verifica('OAuth', 'Claude folosește tokenul pe /mcp și vede toate comenzile', $r['cod'] === 200 && count($r['json']['result']['tools'] ?? []) === 29, $r['corp']);
 $r = token(['grant_type' => 'refresh_token', 'refresh_token' => $reinnoire, 'client_id' => $client]);
 $acces2 = (string) ($r['json']['access_token'] ?? '');
 $r2 = token(['grant_type' => 'refresh_token', 'refresh_token' => $reinnoire, 'client_id' => $client]);
@@ -1072,7 +1072,7 @@ $a = aproba($client, $claude, b64url(hash('sha256', $ver, true)), $kc);
 $r = token(['grant_type' => 'authorization_code', 'code' => $a['cod'], 'redirect_uri' => $claude, 'client_id' => $client, 'code_verifier' => $ver]);
 $r2 = mcp((string) ($r['json']['access_token'] ?? ''), 'tools/list');
 verifica('OAuth', 'aprobat cu cheia de citire, tokenul are doar drept de citire', ($r['json']['scope'] ?? '') === 'citire'
-    && count($r2['json']['result']['tools'] ?? []) === 15, $r['corp']);
+    && count($r2['json']['result']['tools'] ?? []) === 16, $r['corp']);
 $l = unealta($kc, 'listeaza_conexiuni');
 verifica('OAuth', 'listeaza_conexiuni arată conexiunea Claude, aprobată, cu drepturile ei', ($l['date']['conexiuni'][0]['nume'] ?? '') === 'Claude'
     && ($l['date']['conexiuni'][0]['aprobat'] ?? false) === true && in_array('scriere', $l['date']['conexiuni'][0]['drepturi'] ?? [], true), $l['text']);
@@ -1153,7 +1153,7 @@ verifica('Măsurare', 'bannerul de consimțământ e în pagină, ascuns până 
 $js_acord = (string) @file_get_contents("$tmp/site/assets/consimtamant.js");
 verifica('Măsurare', 'scriptul de acord încarcă GA4 doar la „Accept" și ține alegerea în localStorage, nu în cookie',
     strpos($js_acord, "googletagmanager.com/gtag/js") !== false && strpos($js_acord, 'localStorage') !== false
-    && strpos($js_acord, "if (ales === 'da') porneste(true)") !== false && preg_match("/document\\.cookie\\s*=\\s*nume\\s*\\+\\s*'=;expires/", $js_acord) === 1);
+    && strpos($js_acord, "if (ales === 'da' && areCod) porneste(true)") !== false && preg_match("/document\\.cookie\\s*=\\s*nume\\s*\\+\\s*'=;expires/", $js_acord) === 1);
 $u2 = unealta($ks, 'seteaza_site', ['ga4_fara_acord' => 'poate']);
 verifica('Securitate', '„ga4_fara_acord" primește doar "da" sau ""', $u2['eroare'], $u2['text']);
 $u2 = unealta($ks, 'seteaza_site', ['ga4_fara_acord' => 'da']);
@@ -1195,9 +1195,67 @@ $r2 = cerere('GET', '/cauta?q=test');
 verifica('Măsurare', 'paginile care nu se indexează (jurnal, căutare) nu se măsoară și nu au banner',
     strpos($r['corp'], 'consimtamant') === false && strpos($r2['corp'], 'consimtamant') === false);
 
+// --- 0.30: registrul de acord (Legea 506/2004, art. 4 alin. (5^6), din Legea 219/2026) -----------
+$r = cerere('GET', '/');
+preg_match('#id="consimtamant"[^>]*data-versiune="([a-f0-9]{12})"#', $r['corp'], $mv);
+$vers = $mv[1] ?? '';
+verifica('Acord', 'bannerul poartă amprenta textului (data-versiune) și locul unde vizitatorul își vede codul',
+    $vers !== '' && strpos($r['corp'], 'class="consimtamant-cod" hidden') !== false);
+$cod_a = bin2hex(random_bytes(16));
+$cu_origine = ['Origin' => $url];
+$corp_a = fn(array $x) => json_encode($x + ['id' => $cod_a, 'alegere' => 'da', 'versiune' => $vers, 'pagina' => '/despre']);
+$r = cerere('POST', '/acord', $corp_a([]), $cu_origine);
+$f_acord = "$tmp/site/date/acord/" . date('Y-m') . '.jsonl';
+$linii = is_file($f_acord) ? file($f_acord, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
+$rand_a = json_decode((string) end($linii), true) ?: [];
+verifica('Acord', 'un „Accept" de pe site se scrie pe server: 204, cu data și ora, codul, alegerea, versiunea, pagina',
+    $r['cod'] === 204 && ($rand_a['id'] ?? '') === $cod_a && ($rand_a['alegere'] ?? '') === 'da' && ($rand_a['versiune'] ?? '') === $vers
+    && ($rand_a['pagina'] ?? '') === '/despre' && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/', (string) ($rand_a['cand'] ?? '')) === 1,
+    "cod {$r['cod']}, rând " . json_encode($rand_a));
+verifica('Acord', 'rândul nu păstrează IP-ul sau browserul vizitatorului',
+    is_file($f_acord) && strpos((string) file_get_contents($f_acord), '127.0.0.1') === false && !isset($rand_a['ip']) && !isset($rand_a['ua']));
+verifica('Acord', 'registrul stă în date/, închis pentru vizitatori',
+    is_file("$tmp/site/date/acord/.htaccess") && cerere('GET', '/date/acord/' . date('Y-m') . '.jsonl')['cod'] !== 200);
+$vt = json_decode((string) @file_get_contents("$tmp/site/date/acord/versiuni.json"), true) ?: [];
+verifica('Acord', 'textul întreg al bannerului se păstrează o dată, lângă amprenta lui (dovada arată și CE a văzut omul)',
+    strpos((string) ($vt[$vers]['text'] ?? ''), 'Pornește doar dacă accepți') !== false);
+$n_inainte = count($linii);
+$refuzuri = [
+    'fără Origin' => cerere('POST', '/acord', $corp_a([])),
+    'de pe alt site' => cerere('POST', '/acord', $corp_a([]), ['Origin' => 'https://atacator.example']),
+    'cod greșit' => cerere('POST', '/acord', $corp_a(['id' => 'abc']), $cu_origine),
+    'alegere necunoscută' => cerere('POST', '/acord', $corp_a(['alegere' => 'poate']), $cu_origine),
+    'versiune inventată' => cerere('POST', '/acord', $corp_a(['versiune' => 'abcdef123456']), $cu_origine),
+    'corp prea mare' => cerere('POST', '/acord', $corp_a(['pagina' => '/' . str_repeat('a', 3000)]), $cu_origine),
+    'nu e JSON' => cerere('POST', '/acord', 'alegere=da', $cu_origine + ['Content-Type' => 'application/x-www-form-urlencoded']),
+];
+$coduri_ref = array_map(fn($x) => $x['cod'], $refuzuri);
+clearstatcache();
+verifica('Acord', 'refuză fără să scrie: fără Origin, de pe alt site, cod/alegere/versiune greșite, corp prea mare, alt format',
+    $coduri_ref === ['fără Origin' => 403, 'de pe alt site' => 403, 'cod greșit' => 400, 'alegere necunoscută' => 400,
+        'versiune inventată' => 400, 'corp prea mare' => 413, 'nu e JSON' => 400]
+    && count(file($f_acord, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)) === $n_inainte, json_encode($coduri_ref));
+@file_put_contents("$tmp/site/date/acord/2001-01.jsonl", "{}\n");
+$r = cerere('POST', '/acord', $corp_a(['alegere' => 'nu']), $cu_origine);
+verifica('Acord', 'retragerea („Refuz” după „Accept”) se scrie și ea; lunile mai vechi decât păstrarea se șterg singure',
+    $r['cod'] === 204 && !is_file("$tmp/site/date/acord/2001-01.jsonl"));
+$u = unealta($kc, 'registru_acord', ['cod' => $cod_a]);
+verifica('Acord', 'registru_acord dă alegerile pe zi și, după cod, istoricul unui vizitator cu alegerea în vigoare (ultima)',
+    !$u['eroare'] && ($u['date']['total']['da'] ?? 0) >= 1 && ($u['date']['total']['nu'] ?? 0) >= 1
+    && count($u['date']['cod']['randuri'] ?? []) === 2 && ($u['date']['cod']['alegerea_in_vigoare'] ?? '') === 'nu', $u['text']);
+$u = unealta($ks, 'registru_acord', []);
+verifica('Acord', 'registru_acord e doar citire, merge și cu cheia de scriere', !$u['eroare'], $u['text']);
+verifica('Acord', 'scriptul trimite fiecare alegere la /acord, cu codul păstrat lângă ea, iar un „da” vechi fără cod nu pornește GA4',
+    strpos($js_acord, "sendBeacon('/acord'") !== false && strpos($js_acord, "minicms-consimtamant-ga4-cod") !== false
+    && strpos($js_acord, "if (ales === 'da' && areCod) porneste(true)") !== false && strpos($js_acord, 'trimite(alegere);') !== false);
+$r = cerere('GET', '/acord');
+verifica('Acord', 'GET /acord nu dezvăluie nimic (adresa primește doar alegeri)', $r['cod'] === 404);
+
 $u = unealta($ks, 'seteaza_site', ['ga4' => '']);
 $r = cerere('GET', '/');
 $csp_fara = $r['antete']['content-security-policy'] ?? '';
+verifica('Acord', 'fără GA4 nu există bannerul, deci /acord nu primește nimic (404)',
+    cerere('POST', '/acord', json_encode(['id' => bin2hex(random_bytes(16)), 'alegere' => 'da', 'versiune' => 'abcdef123456']), ['Origin' => $url])['cod'] === 404);
 verifica('Măsurare', 'fără identificator nu se încarcă nimic și CSP-ul rămâne strâns',
     !$u['eroare'] && strpos($r['corp'], 'googletagmanager') === false && strpos($r['corp'], 'consimtamant') === false
     && strpos($csp_fara, 'googletagmanager') === false, $csp_fara);
@@ -1735,7 +1793,7 @@ verifica('Editori', 'cu cheia de cod, editorul e adăugat; pe server stă doar a
 
 $r = mcp($ke, 'tools/list');
 $unelte_e = array_column($r['json']['result']['tools'] ?? [], 'name');
-verifica('Editori', 'editorul vede 26 de comenzi: tot, fără seteaza_site și retrage_conexiune', count($unelte_e) === 26
+verifica('Editori', 'editorul vede 27 de comenzi: tot, fără seteaza_site și retrage_conexiune', count($unelte_e) === 27
     && in_array('publica', $unelte_e, true) && in_array('sterge', $unelte_e, true)
     && !in_array('seteaza_site', $unelte_e, true) && !in_array('retrage_conexiune', $unelte_e, true), implode(', ', $unelte_e));
 $u = unealta($ke, 'seteaza_site', ['nume' => 'Site furat']);
@@ -1799,7 +1857,7 @@ $acces_e = (string) ($r['json']['access_token'] ?? '');
 $u = unealta($acces_e, 'despre_site');
 $r2 = mcp($acces_e, 'tools/list');
 verifica('Editori', 'aprobat cu cheia ei, tokenul OAuth e tot al ei: nume în jurnal, fără comenzile de admin',
-    ($u['date']['cine'] ?? '') === 'Maria Client' && count($r2['json']['result']['tools'] ?? []) === 26, $u['text']);
+    ($u['date']['cine'] ?? '') === 'Maria Client' && count($r2['json']['result']['tools'] ?? []) === 27, $u['text']);
 $l = unealta($kc, 'listeaza_conexiuni');
 $con = array_values(array_filter($l['date']['conexiuni'] ?? [], fn($c) => $c['client_id'] === $client_e));
 verifica('Editori', 'listeaza_conexiuni spune cine a aprobat conexiunea', ($con[0]['aprobat_de'] ?? []) === ['Maria Client'], $l['text']);
@@ -2162,14 +2220,14 @@ $aprobare_en = cerere('GET', '/oauth/autorizare?' . http_build_query(autorizare(
 $en_desc = $descrieri($lista_en);
 $netraduse = array_keys(array_filter($en_desc, fn($v, $k) => ($ro_desc[$k] ?? null) === $v, ARRAY_FILTER_USE_BOTH));
 verifica('Protocol', 'pe un site în engleză, toate titlurile, descrierile și parametrii comenzilor vin în engleză, fără niciunul netradus',
-    !$u_en['eroare'] && count($lista_en) === 28 && count($en_desc) === count($ro_desc) && $netraduse === []
+    !$u_en['eroare'] && count($lista_en) === 29 && count($en_desc) === count($ro_desc) && $netraduse === []
     && strpos($init_en, 'You manage the content') === 0, implode(', ', $netraduse) ?: $u_en['text']);
 verifica('OAuth', 'pe un site în engleză, pagina de aprobare e în engleză (o văd verificatorii directorului Claude)', $aprobare_en['cod'] === 200
     && strpos($aprobare_en['corp'], '>Allow<') !== false && strpos($aprobare_en['corp'], 'Site key') !== false && strpos($aprobare_en['corp'], 'Permite') === false, 'cod ' . $aprobare_en['cod']);
 verifica('Site', 'un site cu limba de bază engleză are și interfața în engleză (căutarea, meniul)', strpos($pagina_en, 'Search the site') !== false && strpos($pagina_en, 'Caută pe site') === false);
 $bune_en = array_filter($lista_en, fn($t) => ($t['title'] ?? '') !== '' && ($t['annotations']['title'] ?? '') === $t['title']
     && isset($t['annotations']['readOnlyHint'], $t['annotations']['destructiveHint']));
-verifica('Protocol', 'fiecare comandă are titlu și adnotările readOnlyHint + destructiveHint (cerința directorului Claude)', count($bune_en) === 28);
+verifica('Protocol', 'fiecare comandă are titlu și adnotările readOnlyHint + destructiveHint (cerința directorului Claude)', count($bune_en) === 29);
 unealta($ks, 'seteaza_site', ['limba' => 'ro']);
 verifica('Protocol', 'înapoi pe română, descrierile revin exact ca înainte',
     $descrieri(mcp($ks, 'tools/list')['json']['result']['tools'] ?? []) === $ro_desc);
