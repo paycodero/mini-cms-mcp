@@ -245,7 +245,7 @@ function listeaza_imagini(): array
 function imagine_folosita_in(string $fisier): array
 {
     $unde = [];
-    foreach (['logo', 'favicon'] as $k) if ((string) config("site.$k") === '/media/' . $fisier) $unde[] = "site/$k";
+    foreach (['logo', 'favicon', 'imagine_og'] as $k) if ((string) config("site.$k") === '/media/' . $fisier) $unde[] = "site/$k";
     foreach (array_keys(TIPURI) as $tip) {
         foreach (listeaza_elemente($tip) as $e) {
             if (($e['imagine'] ?? '') === '/media/' . $fisier || strpos((string) ($e['continut_html'] ?? ''), '/media/' . $fisier) !== false) {

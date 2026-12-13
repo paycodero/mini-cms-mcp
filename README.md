@@ -513,6 +513,12 @@ Site-ul e făcut ca să fie găsit de oameni prin Google și Bing, dar și citit
   și cheia nouă din browser: `pagini_de_pornire` o spune singur, în avertismente.
   **Retragerea (0.30.1):** la „Refuz”, eticheta GA4 deja încărcată e oprită întâi (`ga-disable-<id>`), apoi cookie-urile `_ga`
   se șterg; după un refuz se șterg din nou la fiecare încărcare, ca să nu rămână niciunul rescris de etichetă până la reîncărcare.
+  **Retragerea dintr-un clic (0.31):** după un „Accept”, subsolul arată „Retrage acordul” lângă „Setări cookie”: un singur clic
+  refuză și scrie alegerea în registru, la fel de simplu cum s-a dat acordul (Legea nr. 506/2004, art. 4 alin. (5^5)).
+- **Distribuirea și căutarea (0.31):** `seteaza_site` (`imagine_og`) alege imaginea care apare când cineva distribuie prima pagină
+  sau o pagină fără copertă (WhatsApp, Facebook, LinkedIn); articolele își păstrează coperta, iar fără `imagine_og` rămâne sigla.
+  `twitter:card` apare pe fiecare pagină. Numele site-ului se adaugă la titlu doar dacă titlul rămâne sub 65 de caractere,
+  ca Google să nu taie exact cuvintele de la final. `/.well-known/security.txt` (RFC 9116) trimite la pagina /contact, dacă există.
 - **Rețeaua autorului:** `seteaza_site` (`legaturi`) pune celelalte site-uri și conturi în subsol, pe fiecare
   pagină, și aceleași adrese în `sameAs` din datele structurate — de acolo află Google și Bing că profilurile sunt
   ale aceleiași entități. Sunt conținut, nu configurare: rămân la locul lor când urci un pachet nou.

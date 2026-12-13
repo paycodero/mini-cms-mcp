@@ -31,11 +31,11 @@ if (!$noindex && count($alternative) > 1): foreach ($alternative as $cod_alt => 
 <?php endif; ?>
 <meta property="og:locale" content="<?= esc(str_replace('-', '_', $lang_pagina)) ?>">
 <?php if ($imagine_og !== ''): ?><meta property="og:image" content="<?= esc($imagine_og) ?>">
-<?php $masuri_og = imagine_masuri((string) ($e['imagine'] ?? '')); if ($masuri_og): ?><meta property="og:image:width" content="<?= (int) $masuri_og['latime'] ?>">
+<?php $masuri_og = imagine_masuri((string) ($imagine_og_cale ?? '')); if ($masuri_og): ?><meta property="og:image:width" content="<?= (int) $masuri_og['latime'] ?>">
 <meta property="og:image:height" content="<?= (int) $masuri_og['inaltime'] ?>">
 <?php endif; ?><?php if (($e['imagine_alt'] ?? '') !== ''): ?><meta property="og:image:alt" content="<?= esc($e['imagine_alt']) ?>">
-<?php endif; ?><meta name="twitter:card" content="summary_large_image">
-<?php endif; ?>
+<?php endif; ?><?php endif; ?>
+<meta name="twitter:card" content="<?= $imagine_og !== '' ? 'summary_large_image' : 'summary' ?>">
 <?php if ($tip_og === 'article' && $e): ?><meta property="article:published_time" content="<?= esc($e['publicat_la'] ?? '') ?>">
 <meta property="article:modified_time" content="<?= esc($e['actualizat'] ?? '') ?>">
 <?php if (($e['autor'] ?? '') !== ''): ?><meta name="author" content="<?= esc($e['autor']) ?>">
@@ -143,6 +143,7 @@ if ($masurare): ?>
 <?php endforeach; ?>
 <?php if ($masurare): ?>
     <button type="button" class="setari-cookie" data-consimtamant-deschide><?= esc(ui('Setări cookie')) ?></button>
+    <button type="button" class="setari-cookie retrage-acord" data-consimtamant-retrage hidden><?= esc(ui('Retrage acordul')) ?></button>
 <?php endif; ?>
   </div>
 <?php if ((string) text_site('subsol') !== ''): ?>

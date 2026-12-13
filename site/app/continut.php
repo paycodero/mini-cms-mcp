@@ -606,7 +606,7 @@ function seteaza_identitate(array $campuri): array
         $nou['culoare'] = strtolower((string) ($campuri['culoare'] ?? ''));
         if (!preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/', $nou['culoare'])) throw new EroareCms('"culoare" e un cod hex, ex. "#6d2be8"');
     }
-    foreach (['logo', 'favicon'] as $k) {
+    foreach (['logo', 'favicon', 'imagine_og'] as $k) {
         if (!array_key_exists($k, $campuri)) continue;
         $nou[$k] = trim((string) ($campuri[$k] ?? ''));
         if ($nou[$k] !== '' && !preg_match('#^/media/[a-z0-9-]+\.(jpg|png|gif|webp)$#', $nou[$k])) {

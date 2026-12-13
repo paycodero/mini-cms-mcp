@@ -90,13 +90,23 @@
     });
   }
 
+  // Butonul „Retrage acordul" din subsol: se vede doar după un „Accept" și retrage acordul dintr-un singur clic,
+  // la fel de simplu cum a fost dat (Legea 506/2004, art. 4 alin. (5^5)). „Setări cookie" rămâne pentru a revedea alegerea.
+  var retrage = document.querySelectorAll('[data-consimtamant-retrage]');
+  function arataRetragerea(da) { retrage.forEach(function (b) { b.hidden = !da; }); }
+  retrage.forEach(function (b) { b.addEventListener('click', function () { alege('nu'); }); });
+
   banner.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-consimtamant]');
     if (!b) return;
-    var alegere = b.getAttribute('data-consimtamant') === 'da' ? 'da' : 'nu';
+    alege(b.getAttribute('data-consimtamant') === 'da' ? 'da' : 'nu');
+  });
+
+  function alege(alegere) {
     scrie(CHEIE, alegere);
     trimite(alegere);
     banner.hidden = true;
+    arataRetragerea(alegere === 'da');
     if (alegere === 'da') { window['ga-disable-' + id] = false; if (pornit) actualizeaza(true); else porneste(true); return; }
     // Eticheta deja încărcată poate rescrie _ga_<id> până la reîncărcare: o oprim întâi (opțiunea Google „ga-disable-<id>"),
     // apoi ștergem cookie-urile; la pagina următoare se șterg din nou, dacă au apucat să reapară.
@@ -104,7 +114,7 @@
     stergeCookieGa();
     if (mod) { actualizeaza(false); return; }   // cu Consent Mode, refuzul se comunică etichetei; nu e nevoie de reîncărcare
     if (pornit) location.reload();   // scriptul Google deja încărcat nu se poate descărca altfel
-  });
+  }
 
   document.querySelectorAll('[data-consimtamant-deschide]').forEach(function (b) {
     b.addEventListener('click', function () { arataCodul(); banner.hidden = false; });
@@ -112,7 +122,7 @@
 
   var ales = citeste(CHEIE);
   var areCod = /^[a-f0-9]{32}$/.test(citeste(CHEIE_COD) || '');
-  if (ales === 'da' && areCod) porneste(true);
+  if (ales === 'da' && areCod) { porneste(true); arataRetragerea(true); }
   else {
     if (ales === 'nu') stergeCookieGa();   // după refuz nu rămâne niciun cookie Google, nici dintr-un acord vechi
     if (mod) porneste(false);   // înainte de acord și după refuz: eticheta rulează, dar fără stocare

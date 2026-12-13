@@ -1153,7 +1153,7 @@ verifica('Măsurare', 'bannerul de consimțământ e în pagină, ascuns până 
 $js_acord = (string) @file_get_contents("$tmp/site/assets/consimtamant.js");
 verifica('Măsurare', 'scriptul de acord încarcă GA4 doar la „Accept" și ține alegerea în localStorage, nu în cookie',
     strpos($js_acord, "googletagmanager.com/gtag/js") !== false && strpos($js_acord, 'localStorage') !== false
-    && strpos($js_acord, "if (ales === 'da' && areCod) porneste(true)") !== false && preg_match("/document\\.cookie\\s*=\\s*nume\\s*\\+\\s*'=;expires/", $js_acord) === 1);
+    && strpos($js_acord, "if (ales === 'da' && areCod) { porneste(true);") !== false && preg_match("/document\\.cookie\\s*=\\s*nume\\s*\\+\\s*'=;expires/", $js_acord) === 1);
 verifica('Măsurare', 'la „Refuz" eticheta GA4 e oprită (ga-disable) înainte de ștergerea cookie-urilor, iar după un refuz cookie-urile _ga se șterg la fiecare încărcare',
     strpos($js_acord, "window['ga-disable-' + id] = true;\n    stergeCookieGa();") !== false
     && strpos($js_acord, "if (ales === 'nu') stergeCookieGa();") !== false && strpos($js_acord, "window['ga-disable-' + id] = false;") !== false);
@@ -1250,7 +1250,7 @@ $u = unealta($ks, 'registru_acord', []);
 verifica('Acord', 'registru_acord e doar citire, merge și cu cheia de scriere', !$u['eroare'], $u['text']);
 verifica('Acord', 'scriptul trimite fiecare alegere la /acord, cu codul păstrat lângă ea, iar un „da” vechi fără cod nu pornește GA4',
     strpos($js_acord, "sendBeacon('/acord'") !== false && strpos($js_acord, "minicms-consimtamant-ga4-cod") !== false
-    && strpos($js_acord, "if (ales === 'da' && areCod) porneste(true)") !== false && strpos($js_acord, 'trimite(alegere);') !== false);
+    && strpos($js_acord, "if (ales === 'da' && areCod) { porneste(true);") !== false && strpos($js_acord, 'trimite(alegere);') !== false);
 $r = cerere('GET', '/acord');
 verifica('Acord', 'GET /acord nu dezvăluie nimic (adresa primește doar alegeri)', $r['cod'] === 404);
 
@@ -2234,6 +2234,69 @@ verifica('Protocol', 'fiecare comandă are titlu și adnotările readOnlyHint + 
 unealta($ks, 'seteaza_site', ['limba' => 'ro']);
 verifica('Protocol', 'înapoi pe română, descrierile revin exact ca înainte',
     $descrieri(mcp($ks, 'tools/list')['json']['result']['tools'] ?? []) === $ro_desc);
+
+
+// --- 0.31: auditul cinesunt.info — imaginea la distribuire, twitter:card, titlul, retragerea dintr-un clic, security.txt -----
+unealta($ks, 'seteaza_site', ['logo' => '', 'imagine_og' => '']);
+$r = cerere('GET', '/');
+verifica('Social', 'fără nicio imagine, prima pagină are twitter:card „summary” și nicio og:image',
+    strpos($r['corp'], 'name="twitter:card" content="summary"') !== false && strpos($r['corp'], 'property="og:image"') === false);
+$u_og = unealta($ks, 'urca_imagine', ['nume' => 'imagine distribuire.png', 'continut_base64' => $png]);
+$url_og = (string) ($u_og['date']['url'] ?? '');
+$u = unealta($ks, 'seteaza_site', ['imagine_og' => $url_og]);
+$r = cerere('GET', '/');
+verifica('Social', 'imagine_og: prima pagină o arată la distribuire, cu lățime și înălțime, și cu twitter:card mare',
+    !$u['eroare'] && strpos($r['corp'], 'property="og:image" content="' . $url . $url_og . '"') !== false
+    && strpos($r['corp'], 'property="og:image:width" content="1"') !== false
+    && strpos($r['corp'], 'name="twitter:card" content="summary_large_image"') !== false, $u['text']);
+$u = unealta($ks, 'seteaza_site', ['imagine_og' => '/media/nu-exista-12345678.png']);
+verifica('Social', 'imagine_og primește doar o imagine urcată', $u['eroare'], $u['text']);
+$u = unealta($ks, 'seteaza_site', ['imagine_og' => 'https://altundeva.ro/poza.png']);
+verifica('Securitate', 'imagine_og nu primește adrese din afara site-ului', $u['eroare'], $u['text']);
+$u = unealta($ks, 'salveaza', ['tip' => 'articol', 'slug' => 'cu-coperta-031', 'titlu' => 'Cu copertă', 'continut_html' => '<p>Text.</p>', 'imagine' => $url_img]);
+unealta($ks, 'publica', ['tip' => 'articol', 'slug' => 'cu-coperta-031']);
+$r = cerere('GET', '/cu-coperta-031');
+verifica('Social', 'un articol cu copertă o folosește la distribuire, nu imaginea implicită a site-ului',
+    !$u['eroare'] && strpos($r['corp'], 'property="og:image" content="' . $url . $url_img . '"') !== false
+    && strpos($r['corp'], $url . $url_og) === false, $u['text']);
+$u = unealta($ks, 'seteaza_site', ['imagine_og' => $url_og]);
+$u = unealta($ks, 'sterge_imagine', ['nume' => basename($url_og)]);
+verifica('Imagini', 'imaginea implicită nu se șterge din greșeală: ștergerea spune că e folosită în „site/imagine_og”',
+    $u['eroare'] && strpos($u['text'], 'site/imagine_og') !== false, $u['text']);
+unealta($ks, 'seteaza_site', ['imagine_og' => '']);
+
+$lung = 'Un titlu de articol suficient de lung încât numele site-ului să nu mai încapă';
+unealta($ks, 'salveaza', ['tip' => 'articol', 'slug' => 'titlu-lung-031', 'titlu' => $lung, 'continut_html' => '<p>Text.</p>']);
+unealta($ks, 'publica', ['tip' => 'articol', 'slug' => 'titlu-lung-031']);
+$r = cerere('GET', '/titlu-lung-031');
+verifica('SEO', 'la un titlu lung, numele site-ului nu se mai adaugă (Google l-ar tăia)', strpos($r['corp'], '<title>' . $lung . '</title>') !== false,
+    (preg_match('#<title>(.*?)</title>#', $r['corp'], $m_t) ? $m_t[1] : ''));
+$r = cerere('GET', '/despre');
+verifica('SEO', 'la un titlu scurt, numele site-ului se adaugă în continuare', preg_match('#<title>Despre — .+</title>#u', $r['corp']) === 1);
+
+$js_acord = (string) @file_get_contents("$tmp/site/assets/consimtamant.js");
+verifica('Acord', 'retragerea dintr-un clic: butonul „Retrage acordul” apare după „Accept” și refuză direct, fără banner',
+    strpos($js_acord, "retrage.forEach(function (b) { b.addEventListener('click', function () { alege('nu'); }); });") !== false
+    && strpos($js_acord, "arataRetragerea(alegere === 'da');") !== false);
+unealta($ks, 'seteaza_site', ['ga4' => 'G-PROBA12345']);
+$r = cerere('GET', '/');
+verifica('Acord', 'cu GA4, subsolul are butonul „Retrage acordul”, ascuns până la un „Accept”',
+    strpos($r['corp'], 'data-consimtamant-retrage hidden>Retrage acordul</button>') !== false);
+unealta($ks, 'seteaza_site', ['ga4' => '']);
+
+$r = cerere('GET', '/.well-known/security.txt');
+$are_contact = false;
+foreach (unealta($ks, 'listeaza', ['tip' => 'pagina'])['date']['elemente'] ?? [] as $el) if (($el['slug'] ?? '') === 'contact' && ($el['stare'] ?? '') === 'publicat') $are_contact = true;
+if (!$are_contact) {
+    verifica('Securitate', 'fără pagina /contact, security.txt nu există (404)', $r['cod'] === 404, "cod {$r['cod']}");
+    unealta($ks, 'salveaza', ['tip' => 'pagina', 'slug' => 'contact', 'titlu' => 'Contact', 'continut_html' => '<p>Scrie-ne.</p>']);
+    unealta($ks, 'publica', ['tip' => 'pagina', 'slug' => 'contact']);
+    $r = cerere('GET', '/.well-known/security.txt');
+}
+verifica('Securitate', 'security.txt (RFC 9116) trimite la pagina de contact, cu data de expirare sub un an',
+    $r['cod'] === 200 && strpos($r['corp'], 'Contact: ' . $url . '/contact') !== false
+    && preg_match('/^Expires: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m', $r['corp'], $m_e) === 1
+    && strtotime($m_e[1]) > time() && strtotime($m_e[1]) < time() + 366 * 86400, $r['corp']);
 
 // --- încheiere ---------------------------------------------------------------------------------
 

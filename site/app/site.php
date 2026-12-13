@@ -37,6 +37,7 @@ function ruleaza_site(): void
     if ($cale === '/feed' || $cale === '/feed/') { header('Location: /feed.xml', true, 301); header('Cache-Control: public, max-age=86400'); return; }   // calea veche a unui feed de dinainte de mini-cms-mcp (cinesunt.info), inca cerut de FeedFetcher-Google
     if ($cale === '/robots.txt') { fisier_robots(); return; }
     if ($cale === '/llms.txt') { fisier_llms(); return; }
+    if ($cale === '/.well-known/security.txt') { fisier_securitate(); return; }
     if ($cale === '/cauta') { pagina_cautare(); return; }
     if (preg_match('#^/([a-f0-9]{32})\.txt$#', $cale, $m)) { fisier_indexnow($m[1]); return; }   // dovada pentru IndexNow (Bing)
     if ($cale === '/favicon.ico' || $cale === '/apple-touch-icon.png' || $cale === '/apple-touch-icon-precomposed.png') { fisier_favicon(); return; }
@@ -76,7 +77,14 @@ function randeaza(string $sablon, array $v, int $cod = 200, array $csp = []): vo
     $v += ['titlu_pagina' => (string) text_site('nume'), 'descriere' => (string) text_site('descriere'),
            'canonic' => null, 'imagine_og' => '', 'tip_og' => 'website', 'jsonld' => null, 'jsonld_extra' => [],
            'noindex' => false, 'previzualizare' => null, 'cautare' => '', 'e' => null];
-    if ($v['imagine_og'] === '' && (string) config('site.logo') !== '') $v['imagine_og'] = url_absolut((string) config('site.logo'));
+    // Imaginea la distribuire: coperta articolului; altfel imaginea implicită a site-ului (imagine_og); altfel sigla.
+    // Calea relativă rămâne în imagine_og_cale, ca baza să poată citi lățimea și înălțimea din fișier.
+    if (!isset($v['imagine_og_cale'])) $v['imagine_og_cale'] = (string) ($v['e']['imagine'] ?? '');
+    foreach (['imagine_og', 'logo'] as $k_og) {
+        if ($v['imagine_og'] !== '' || (string) config("site.$k_og") === '') continue;
+        $v['imagine_og_cale'] = (string) config("site.$k_og");
+        $v['imagine_og'] = url_absolut($v['imagine_og_cale']);
+    }
     $v['nonce'] = $nonce;
     extract($v, EXTR_SKIP);
     ob_start();
@@ -191,6 +199,7 @@ function ui(string $ro): string
         '%d rezultat' => '%d result', '%d rezultate' => '%d results',
         'Prima pagină' => 'Home page', 'Poate căutai' => 'Maybe you were looking for',
         'Setări cookie' => 'Cookie settings', 'Consimțământ pentru cookie-uri' => 'Cookie consent',
+        'Retrage acordul' => 'Withdraw consent',
         'Codul alegerii tale:' => 'Your choice code:',
         'Folosim Google Analytics ca să aflăm câte vizite are site-ul. Pornește doar dacă accepți.'
             => 'We use Google Analytics to count visits to this site. It only runs if you accept.',
@@ -526,6 +535,8 @@ function titlu_pagina(string $titlu): string
 {
     $nume = (string) text_site('nume');
     if ($nume === '' || stripos($titlu, $nume) !== false) return $titlu;
+    // Doar dacă încape: un titlu lung pierde altfel exact cuvintele de la final în rezultatele căutării.
+    if (mb_strlen($titlu . ' — ' . $nume) > 65) return $titlu;
     return $titlu . ' — ' . $nume;
 }
 
@@ -750,6 +761,20 @@ Disallow: /
     foreach (ROBOTI as $bot) $t .= "\nUser-agent: $bot\nAllow: /\n" . $interzise;
     $t .= "\n# Rezumatul site-ului pentru modele de limbaj: " . url_absolut('/llms.txt') . "\n";
     return $t . 'Sitemap: ' . url_absolut('/sitemap.xml') . "\n";
+}
+
+// security.txt (RFC 9116): unde poate cineva semnala o problemă de securitate a site-ului. Contactul e pagina /contact,
+// dacă există și se vede; fără ea, fișierul nu există (un security.txt fără contact nu ajută pe nimeni).
+function fisier_securitate(): void
+{
+    $contact = null;
+    foreach (listeaza_elemente('pagina', 'vizibil') as $p) if (($p['slug'] ?? '') === 'contact') { $contact = $p; break; }
+    if (!$contact || demo_activ()) { pagina_eroare(404); return; }
+    antete_text('text/plain');
+    echo 'Contact: ', url_absolut(url_element($contact)), "\n";
+    echo 'Expires: ', gmdate('Y-m-d\\TH:i:s\\Z', time() + 330 * 86400), "\n";   // RFC 9116: sub un an
+    echo 'Preferred-Languages: ', implode(', ', array_unique(array_merge([limba_implicita()], limbi()))), "\n";
+    echo 'Canonical: ', url_absolut('/.well-known/security.txt'), "\n";
 }
 
 // Rezumatul site-ului pentru modelele AI care îl citesc (llmstxt.org).

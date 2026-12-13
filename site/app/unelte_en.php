@@ -81,6 +81,8 @@ const UNELTE_EN = [
             'culoare' => 'the accent colour, e.g. "#6d2be8"',
             'logo' => 'the header logo: the /media/... address returned by urca_imagine; "" = no logo',
             'favicon' => 'the tab icon: the /media/... address of a square image (PNG); "" = none',
+            'imagine_og' => 'the image shown when someone shares the home page or a page without a cover (WhatsApp, Facebook, LinkedIn): '
+                . 'the /media/... address of a wide image, ideally 1200×630; "" = the logo, if any',
             'tema' => 'the site look: one of the themes listed in despre_site; "" = the default look',
             'ga4' => 'the Google Analytics 4 ID, e.g. "G-798XLP278H"; the site builds the tag itself, with a nonce and the sources added to the CSP. Send ONLY the ID, never code. "" = no measurement',
             'subsol' => 'a short note in the footer of every page (e.g. what the site does not offer, or the company and its tax ID); "" = none',

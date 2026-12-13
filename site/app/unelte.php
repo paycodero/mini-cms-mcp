@@ -320,6 +320,8 @@ function unelte(): array
                 'culoare' => ['type' => 'string', 'pattern' => '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', 'description' => 'culoarea de accent, ex. "#6d2be8"'],
                 'logo' => ['type' => 'string', 'description' => 'sigla din antet: adresa /media/... întoarsă de urca_imagine; "" = fără logo'],
                 'favicon' => ['type' => 'string', 'description' => 'iconița din tab: adresa /media/... a unei imagini pătrate (PNG); "" = fără'],
+                'imagine_og' => ['type' => 'string', 'description' => 'imaginea care apare când cineva distribuie prima pagină sau o pagină fără copertă '
+                    . '(WhatsApp, Facebook, LinkedIn): adresa /media/... a unei imagini late, ideal 1200×630; "" = sigla, dacă există'],
                 'tema' => ['type' => 'string', 'enum' => array_merge([''], teme_disponibile()),
                            'description' => 'aspectul site-ului: una dintre temele din despre_site; "" = aspectul implicit'],
                 'ga4' => ['type' => 'string', 'pattern' => '^(G-[A-Z0-9]{6,14})?$',
