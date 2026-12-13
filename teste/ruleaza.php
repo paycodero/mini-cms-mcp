@@ -2310,6 +2310,12 @@ verifica('SEO', 'pe adresa principală nu există nicio redirecționare', $r['co
 $r = cerere('GET', '/despre', null, ['Host' => 'demo.' . $gazda_test]);
 verifica('SEO', 'alte subdomenii (ex. demo.) nu sunt trimise la adresa principală', $r['cod'] !== 301, "cod {$r['cod']}");
 
+// --- 0.31.2: versiunea PHP nu apare în antete (auditul paycode.ro, 13 dec 2026) -----
+$r = cerere('GET', '/');
+$r2 = cerere('POST', '/mcp', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']), ['Accept' => 'application/json, text/event-stream']);
+verifica('Securitate', 'X-Powered-By (versiunea PHP) lipsește din antete, pe site și pe /mcp',
+    !isset($r['antete']['x-powered-by']) && !isset($r2['antete']['x-powered-by']), ($r['antete']['x-powered-by'] ?? '') . ' / ' . ($r2['antete']['x-powered-by'] ?? ''));
+
 // --- încheiere ---------------------------------------------------------------------------------
 
 proc_terminate($server);

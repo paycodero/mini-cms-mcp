@@ -6,9 +6,12 @@ declare(strict_types=1);
 
 if (!defined('MINICMS')) { http_response_code(403); exit; }
 
-const MINICMS_VERSIUNE = '0.31.1';
+const MINICMS_VERSIUNE = '0.31.2';
 
 ini_set('display_errors', '0');   // un avertisment afișat ar strica JSON-ul MCP și ar scurge căi de pe server
+// Versiunea PHP nu se anunță în antete (X-Powered-By): cine caută servere cu o versiune vulnerabilă n-o află de aici.
+// expose_php nu se poate opri din cod, dar antetul se poate scoate înainte de trimitere (auditul paycode.ro, 13 dec 2026).
+if (!headers_sent()) header_remove('X-Powered-By');
 error_reporting(E_ALL);
 
 class EroareCms extends RuntimeException {}   // eroare de validare, cu mesaj bun de arătat AI-ului
