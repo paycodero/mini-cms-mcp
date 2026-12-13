@@ -5,6 +5,24 @@ declare(strict_types=1);
 
 if (!defined('MINICMS')) { http_response_code(403); exit; }
 
+// Varianta www a adresei trimite (301) la adresa principală din config (site.url), cu aceeași cale și aceiași parametri.
+// Regula stă în cod, nu în .htaccess: .htaccess face parte din pachet și se rescrie la fiecare actualizare, iar o regulă
+// adăugată de cPanel la sfârșitul lui nu apucă să ruleze după trimiterea la index.php (cinesunt.info, 13 dec 2026).
+// Doar www → fără www (și invers, dacă adresa principală are www); alte gazde (demo, localhost) rămân neatinse.
+function redirectioneaza_www(): bool
+{
+    $principala = (string) config('site.url');
+    $gp = strtolower((string) parse_url($principala, PHP_URL_HOST));
+    if ($gp === '') return false;
+    $gc = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if ($gc === '' || $gc === $gp) return false;
+    if ($gc !== 'www.' . $gp && 'www.' . $gc !== $gp) return false;
+    $cerut = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    if ($cerut === '' || $cerut[0] !== '/') $cerut = '/';
+    header('Location: ' . rtrim($principala, '/') . $cerut, true, 301);
+    return true;
+}
+
 function ruleaza_site(): void
 {
     $metoda = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -18,6 +36,7 @@ function ruleaza_site(): void
         pagina_eroare(405);
         return;
     }
+    if (redirectioneaza_www()) return;
     $cale = rawurldecode((string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'));
     $cale = rtrim($cale, '/');
     if ($cale === '' || $cale === '/index.php') $cale = '/';

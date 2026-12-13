@@ -2298,6 +2298,18 @@ verifica('Securitate', 'security.txt (RFC 9116) trimite la pagina de contact, cu
     && preg_match('/^Expires: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)$/m', $r['corp'], $m_e) === 1
     && strtotime($m_e[1]) > time() && strtotime($m_e[1]) < time() + 366 * 86400, $r['corp']);
 
+// --- 0.31.1: varianta www trimite la adresa principală (cinesunt.info, 13 dec 2026) -----
+$gazda_test = (string) parse_url($url, PHP_URL_HOST) . (parse_url($url, PHP_URL_PORT) ? ':' . parse_url($url, PHP_URL_PORT) : '');
+$r = cerere('GET', '/despre?x=1&y=2', null, ['Host' => 'www.' . $gazda_test]);
+verifica('SEO', 'www.<adresa> trimite cu 301 la aceeași pagină pe adresa principală, cu parametrii păstrați',
+    $r['cod'] === 301 && ($r['antete']['location'] ?? '') === $url . '/despre?x=1&y=2', "cod {$r['cod']}, location " . ($r['antete']['location'] ?? '—'));
+$r = cerere('GET', '/', null, ['Host' => 'www.' . $gazda_test]);
+verifica('SEO', 'prima pagină pe www trimite la prima pagină principală', $r['cod'] === 301 && ($r['antete']['location'] ?? '') === $url . '/');
+$r = cerere('GET', '/despre');
+verifica('SEO', 'pe adresa principală nu există nicio redirecționare', $r['cod'] === 200, "cod {$r['cod']}");
+$r = cerere('GET', '/despre', null, ['Host' => 'demo.' . $gazda_test]);
+verifica('SEO', 'alte subdomenii (ex. demo.) nu sunt trimise la adresa principală', $r['cod'] !== 301, "cod {$r['cod']}");
+
 // --- încheiere ---------------------------------------------------------------------------------
 
 proc_terminate($server);

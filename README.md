@@ -519,6 +519,9 @@ Site-ul e făcut ca să fie găsit de oameni prin Google și Bing, dar și citit
   sau o pagină fără copertă (WhatsApp, Facebook, LinkedIn); articolele își păstrează coperta, iar fără `imagine_og` rămâne sigla.
   `twitter:card` apare pe fiecare pagină. Numele site-ului se adaugă la titlu doar dacă titlul rămâne sub 65 de caractere,
   ca Google să nu taie exact cuvintele de la final. `/.well-known/security.txt` (RFC 9116) trimite la pagina /contact, dacă există.
+- **Varianta www (0.31.1):** `www.site.ro/pagina?x=1` trimite cu 301 la aceeași pagină pe adresa din `site.url`
+  (și invers, dacă adresa principală are www). Regula e în cod, nu în `.htaccess`, pentru că `.htaccess` se rescrie la fiecare
+  actualizare. Alte subdomenii (ex. `demo.`) nu sunt atinse.
 - **Rețeaua autorului:** `seteaza_site` (`legaturi`) pune celelalte site-uri și conturi în subsol, pe fiecare
   pagină, și aceleași adrese în `sameAs` din datele structurate — de acolo află Google și Bing că profilurile sunt
   ale aceleiași entități. Sunt conținut, nu configurare: rămân la locul lor când urci un pachet nou.
