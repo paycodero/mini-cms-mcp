@@ -15,12 +15,26 @@ function redirectioneaza_www(): bool
     $gp = strtolower((string) parse_url($principala, PHP_URL_HOST));
     if ($gp === '') return false;
     $gc = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
-    if ($gc === '' || $gc === $gp) return false;
-    if ($gc !== 'www.' . $gp && 'www.' . $gc !== $gp) return false;
+    if ($gc === '') return false;
     $cerut = (string) ($_SERVER['REQUEST_URI'] ?? '/');
     if ($cerut === '' || $cerut[0] !== '/') $cerut = '/';
+    $www = $gc !== $gp && ($gc === 'www.' . $gp || 'www.' . $gc === $gp);
+    // http:// pe adresa principală trimite la https:// când adresa principală e https (găzduiri care nu fac singure
+    // trimiterea, ex. parinteleteofilteaha.ro, 13 dec 2026). este_https() vede și HTTPS-ul terminat la Cloudflare.
+    $fara_https = $gc === $gp && strtolower((string) parse_url($principala, PHP_URL_SCHEME)) === 'https' && !este_https();
+    if (!$www && !$fara_https) return false;
     header('Location: ' . rtrim($principala, '/') . $cerut, true, 301);
     return true;
+}
+
+// Paginile pleacă comprimate (gzip) când găzduirea nu le comprimă singură. Doar paginile site-ului, nu și /mcp
+// (răspunsurile acolo pot fi în flux). ob_gzhandler se uită singur la Accept-Encoding și pune Vary.
+function porneste_compresia(): void
+{
+    if (headers_sent() || !function_exists('ob_gzhandler')) return;
+    if (filter_var(ini_get('zlib.output_compression'), FILTER_VALIDATE_BOOLEAN)) return;
+    if (stripos((string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''), 'gzip') === false) return;
+    ob_start('ob_gzhandler');
 }
 
 function ruleaza_site(): void
@@ -37,6 +51,7 @@ function ruleaza_site(): void
         return;
     }
     if (redirectioneaza_www()) return;
+    porneste_compresia();
     $cale = rawurldecode((string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'));
     $cale = rtrim($cale, '/');
     if ($cale === '' || $cale === '/index.php') $cale = '/';

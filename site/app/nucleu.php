@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 if (!defined('MINICMS')) { http_response_code(403); exit; }
 
-const MINICMS_VERSIUNE = '0.31.2';
+const MINICMS_VERSIUNE = '0.31.3';
 
 ini_set('display_errors', '0');   // un avertisment afișat ar strica JSON-ul MCP și ar scurge căi de pe server
 // Versiunea PHP nu se anunță în antete (X-Powered-By): cine caută servere cu o versiune vulnerabilă n-o află de aici.

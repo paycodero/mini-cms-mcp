@@ -2316,6 +2316,21 @@ $r2 = cerere('POST', '/mcp', json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method
 verifica('Securitate', 'X-Powered-By (versiunea PHP) lipsește din antete, pe site și pe /mcp',
     !isset($r['antete']['x-powered-by']) && !isset($r2['antete']['x-powered-by']), ($r['antete']['x-powered-by'] ?? '') . ' / ' . ($r2['antete']['x-powered-by'] ?? ''));
 
+// --- 0.31.3: paginile pleacă comprimate; http -> https pe adresa principală (auditul parinteleteofilteaha.ro, 13 dec 2026) -----
+$r = cerere('GET', '/despre', null, ['Accept-Encoding' => 'gzip']);
+$dez = ($r['antete']['content-encoding'] ?? '') === 'gzip' ? (string) @gzdecode($r['corp']) : '';
+verifica('Tehnic', 'cu Accept-Encoding: gzip, pagina pleacă comprimată și se decomprimă în HTML întreg',
+    $r['cod'] === 200 && strpos($dez, '</html>') !== false && strlen($r['corp']) < strlen($dez), 'content-encoding: ' . ($r['antete']['content-encoding'] ?? '—'));
+$r = cerere('GET', '/despre');
+verifica('Tehnic', 'fără Accept-Encoding, pagina pleacă necomprimată', $r['cod'] === 200 && !isset($r['antete']['content-encoding']) && strpos($r['corp'], '</html>') !== false);
+$r = cerere('GET', '/sitemap.xml', null, ['Accept-Encoding' => 'gzip']);
+$dez = ($r['antete']['content-encoding'] ?? '') === 'gzip' ? (string) @gzdecode($r['corp']) : $r['corp'];
+verifica('Tehnic', 'sitemap-ul comprimat rămâne XML valid', $r['cod'] === 200 && strpos($dez, '</urlset>') !== false);
+$r = mcp($kc ?? $ks, 'tools/list', [], 1, ['Accept-Encoding' => 'gzip']);
+verifica('Tehnic', '/mcp nu e comprimat (răspunsurile pot fi în flux)', !isset($r['antete']['content-encoding']) && is_array($r['json']));
+$r = cerere('GET', '/despre');
+verifica('Securitate', 'pe http, cu adresa principală tot http, nu există trimitere la https (fără buclă)', $r['cod'] === 200, "cod {$r['cod']}");
+
 // --- încheiere ---------------------------------------------------------------------------------
 
 proc_terminate($server);

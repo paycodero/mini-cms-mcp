@@ -524,6 +524,8 @@ Site-ul e făcut ca să fie găsit de oameni prin Google și Bing, dar și citit
   actualizare. Alte subdomenii (ex. `demo.`) nu sunt atinse.
 - **Versiunea PHP ascunsă (0.31.2):** antetul `X-Powered-By` (ex. `PHP/8.3.37`) se scoate din toate răspunsurile,
   ca un scaner să nu afle versiunea serverului din prima cerere.
+- **https și compresie (0.31.3):** dacă `site.url` începe cu `https://`, o cerere pe `http://` trimite cu 301 la `https://`
+  (inclusiv pe găzduirile care nu fac singure trimiterea); paginile pleacă comprimate gzip când găzduirea nu le comprimă. `/mcp` rămâne necomprimat.
 - **Rețeaua autorului:** `seteaza_site` (`legaturi`) pune celelalte site-uri și conturi în subsol, pe fiecare
   pagină, și aceleași adrese în `sameAs` din datele structurate — de acolo află Google și Bing că profilurile sunt
   ale aceleiași entități. Sunt conținut, nu configurare: rămân la locul lor când urci un pachet nou.
